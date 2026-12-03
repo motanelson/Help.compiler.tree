@@ -1,0 +1,1637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HelpTree IDE — Context-Help Binary Tree Studio</title>
+  <style>
+    :root {
+      --bg-app: #ffffff;
+      --bg-panel: #f8fafc;
+      --bg-elevated: #ffffff;
+      --bg-hover: #f1f5f9;
+      --bg-active: #eff6ff;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --text-subtle: #64748b;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --accent-soft: #dbeafe;
+      --green: #059669;
+      --green-soft: #d1fae5;
+      --amber: #d97706;
+      --amber-soft: #fef3c7;
+      --red: #dc2626;
+      --red-soft: #fee2e2;
+      --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--bg-app);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+      font-size: 13px;
+      overflow: hidden;
+    }
+
+    /* IDE Shell */
+    .ide-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      width: 100vw;
+      background: var(--bg-app);
+    }
+
+    /* Top Toolbar */
+    .toolbar {
+      height: 48px;
+      background: var(--bg-app);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 14px;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      font-size: 14px;
+      color: var(--text-main);
+    }
+
+    .brand-badge {
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      background: var(--accent);
+      color: #ffffff;
+      display: grid;
+      place-items: center;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .brand-sub {
+      font-weight: 400;
+      font-size: 12px;
+      color: var(--text-subtle);
+      border-left: 1px solid var(--border);
+      padding-left: 10px;
+    }
+
+    .toolbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .select-input, .text-input, .textarea-input {
+      font-family: var(--font-ui);
+      font-size: 12.5px;
+      color: var(--text-main);
+      background: #ffffff;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      padding: 6px 9px;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .select-input:focus, .text-input:focus, .textarea-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      border: 1px solid var(--border-strong);
+      background: #ffffff;
+      color: var(--text-main);
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--bg-hover);
+      border-color: #94a3b8;
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-danger {
+      color: var(--red);
+      border-color: #fecaca;
+      background: #ffffff;
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: var(--red-soft);
+      border-color: #fca5a5;
+    }
+
+    .btn-sm {
+      padding: 4px 8px;
+      font-size: 11.5px;
+    }
+
+    /* Main 3-Column IDE Workspace */
+    .workspace {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 300px 1fr 430px;
+      min-height: 0;
+      background: var(--bg-app);
+    }
+
+    .panel {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+      border-right: 1px solid var(--border);
+      background: var(--bg-app);
+    }
+
+    .panel:last-child {
+      border-right: none;
+    }
+
+    .panel-header {
+      height: 38px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+
+    .panel-title {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .panel-body {
+      flex: 1;
+      overflow: auto;
+      min-height: 0;
+    }
+
+    /* Tree Structure Panel */
+    .tree-toolbar {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      background: #ffffff;
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .tree-container {
+      padding: 8px 6px;
+    }
+
+    .tree-node-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      user-select: none;
+      margin-bottom: 2px;
+      border: 1px solid transparent;
+    }
+
+    .tree-node-row:hover {
+      background: var(--bg-hover);
+    }
+
+    .tree-node-row.selected {
+      background: var(--bg-active);
+      border-color: #bfdbfe;
+    }
+
+    .tree-toggle {
+      width: 16px;
+      height: 16px;
+      display: inline-grid;
+      place-items: center;
+      font-size: 10px;
+      color: var(--text-subtle);
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+
+    .tree-toggle:hover {
+      background: var(--border);
+    }
+
+    .ptr-badge {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 4px;
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+
+    .ptr-root {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .ptr-left {
+      background: var(--green-soft);
+      color: var(--green);
+    }
+
+    .ptr-right {
+      background: var(--amber-soft);
+      color: var(--amber);
+    }
+
+    .tag-chip {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: #1e293b;
+    }
+
+    .node-snippet {
+      font-size: 11.5px;
+      color: var(--text-subtle);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      flex: 1;
+    }
+
+    .tree-children {
+      margin-left: 14px;
+      padding-left: 8px;
+      border-left: 1px dashed var(--border-strong);
+    }
+
+    .tree-legend {
+      padding: 8px 12px;
+      border-top: 1px solid var(--border);
+      background: var(--bg-panel);
+      font-size: 11px;
+      color: var(--text-subtle);
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    /* Center Workspace Tabs */
+    .tabs {
+      display: flex;
+      gap: 2px;
+      height: 100%;
+      align-items: flex-end;
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      border-bottom: none;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+      cursor: pointer;
+      border-radius: 6px 6px 0 0;
+    }
+
+    .tab-btn.active {
+      background: #ffffff;
+      color: var(--accent);
+      border-color: var(--border);
+      font-weight: 600;
+      margin-bottom: -1px;
+      padding-bottom: 8px;
+    }
+
+    .tab-pane {
+      display: none;
+      height: 100%;
+      flex-direction: column;
+    }
+
+    .tab-pane.active {
+      display: flex;
+    }
+
+    /* Inspector Form */
+    .inspector-grid {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .node-banner {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .form-label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .textarea-input {
+      font-family: var(--font-mono);
+      min-height: 96px;
+      resize: vertical;
+      line-height: 1.5;
+    }
+
+    .pointers-box {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      background: var(--bg-panel);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .pointer-card {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 9px 10px;
+    }
+
+    .pointer-card-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-subtle);
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .pointer-card-val {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-main);
+    }
+
+    /* Live Help Preview */
+    .help-preview-frame {
+      flex: 1;
+      border: none;
+      width: 100%;
+      height: 100%;
+      background: #ffffff;
+    }
+
+    /* Visual Binary Tree SVG Canvas */
+    .svg-stage {
+      flex: 1;
+      overflow: auto;
+      background-image: radial-gradient(#e2e8f0 1px, transparent 1px);
+      background-size: 18px 18px;
+      padding: 16px;
+    }
+
+    /* Right Panel: Code Output Box & Binary Inspector */
+    .split-vertical {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+    }
+
+    .code-box-wrap {
+      flex: 1.35;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .code-output {
+      flex: 1;
+      margin: 0;
+      padding: 10px 0;
+      overflow: auto;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.55;
+      background: #ffffff;
+      color: #0f172a;
+      counter-reset: line;
+    }
+
+    .code-line {
+      display: flex;
+      padding: 0 12px 0 0;
+      white-space: pre;
+    }
+
+    .code-line:hover {
+      background: var(--bg-hover);
+    }
+
+    .code-line.highlighted {
+      background: #eff6ff;
+    }
+
+    .line-num {
+      width: 40px;
+      text-align: right;
+      padding-right: 12px;
+      color: #94a3b8;
+      user-select: none;
+      flex-shrink: 0;
+      border-right: 1px solid #f1f5f9;
+      margin-right: 10px;
+    }
+
+    .tok-tag { color: #1d4ed8; font-weight: 600; }
+    .tok-attr { color: #059669; }
+    .tok-text { color: #334155; }
+
+    .binary-box-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      background: var(--bg-panel);
+    }
+
+    .binary-meta {
+      padding: 8px 12px;
+      background: #ffffff;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      font-size: 11.5px;
+    }
+
+    .meta-pill {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 2px 7px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+
+    .hex-view {
+      flex: 1;
+      overflow: auto;
+      padding: 10px 12px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      line-height: 1.55;
+      color: #334155;
+      background: #ffffff;
+      white-space: pre;
+    }
+
+    .hex-sig {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 700;
+      border-radius: 3px;
+      padding: 0 2px;
+    }
+
+    .hex-ver {
+      background: var(--green-soft);
+      color: var(--green);
+      font-weight: 700;
+      border-radius: 3px;
+      padding: 0 2px;
+    }
+
+    /* Status Bar */
+    .statusbar {
+      height: 26px;
+      background: var(--bg-panel);
+      border-top: 1px solid var(--border);
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: var(--text-subtle);
+      flex-shrink: 0;
+    }
+
+    .status-group {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    @media (max-width: 1100px) {
+      .workspace {
+        grid-template-columns: 250px 1fr 340px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="ide-shell">
+    <!-- Top IDE Toolbar -->
+    <header class="toolbar">
+      <div class="brand">
+        <div class="brand-badge">&lt;/&gt;</div>
+        <span>HelpTree IDE</span>
+        <span class="brand-sub">Context-Help Binary Tree Authoring Tool</span>
+      </div>
+
+      <div class="toolbar-actions">
+        <select id="presetSelect" class="select-input" title="Load Context-Help Template">
+          <option value="ide">Template: IDE Context Help</option>
+          <option value="api">Template: API Reference Help</option>
+          <option value="minimal">Template: Minimal HTML Root</option>
+        </select>
+
+        <button id="loadTemplateBtn" class="btn" type="button">Load Template</button>
+
+        <label class="btn" for="importBinaryInput" title="Verify or load a .helpsc binary file">
+          Open .helpsc
+        </label>
+        <input id="importBinaryInput" type="file" accept=".helpsc,.bin" hidden />
+
+        <button id="downloadBinaryBtn" class="btn btn-primary" type="button" title="Download binary tree formatted with HELPSC + int32(1)">
+          ⬇ Download Binary (.helpsc)
+        </button>
+      </div>
+    </header>
+
+    <!-- Main 3-Panel IDE Workspace -->
+    <main class="workspace">
+      <!-- LEFT PANEL: Binary Tree Structure -->
+      <section class="panel">
+        <div class="panel-header">
+          <span class="panel-title">Binary Tree Structure</span>
+          <span id="nodeCountBadge" class="meta-pill">0 nodes</span>
+        </div>
+
+        <div class="tree-toolbar">
+          <button id="addLeftChildBtn" class="btn btn-sm" type="button" title="Nest first child tag inside selected node (Left pointer)">
+            + Child (L)
+          </button>
+          <button id="addRightSiblingBtn" class="btn btn-sm" type="button" title="Add sibling tag after selected node (Right pointer)">
+            + Sibling (R)
+          </button>
+          <button id="deleteNodeBtn" class="btn btn-sm btn-danger" type="button" title="Delete selected node and its subtree">
+            Delete
+          </button>
+        </div>
+
+        <div class="panel-body">
+          <div id="treeContainer" class="tree-container"></div>
+        </div>
+
+        <div class="tree-legend">
+          <span><span class="ptr-badge ptr-left">L</span> Nested Child</span>
+          <span><span class="ptr-badge ptr-right">R</span> Next Sibling</span>
+        </div>
+      </section>
+
+      <!-- CENTER PANEL: Context-Help Node Editor, Preview & Binary Graph -->
+      <section class="panel">
+        <div class="panel-header">
+          <div class="tabs">
+            <button class="tab-btn active" data-tab="inspectorTab" type="button">Node Inspector</button>
+            <button class="tab-btn" data-tab="previewTab" type="button">Context-Help Preview</button>
+            <button class="tab-btn" data-tab="graphTab" type="button">Binary Tree Graph</button>
+          </div>
+          <span id="selectedPathLabel" class="meta-pill">&lt;html&gt;</span>
+        </div>
+
+        <div class="panel-body">
+          <!-- Tab 1: Node Inspector -->
+          <div id="inspectorTab" class="tab-pane active">
+            <div class="inspector-grid">
+              <div class="node-banner">
+                <div>
+                  <strong id="inspectorNodeTitle">&lt;html&gt;</strong>
+                  <div id="inspectorNodeSubtitle" style="font-size:11.5px; color:var(--text-subtle); margin-top:2px;">
+                    Root node of the context-help binary tree
+                  </div>
+                </div>
+                <span id="inspectorNodeId" class="meta-pill">id: root</span>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label" for="tagSelect">HTML Tag</label>
+                  <select id="tagSelect" class="select-input">
+                    <option value="html">html (Root)</option>
+                    <option value="head">head</option>
+                    <option value="title">title</option>
+                    <option value="style">style</option>
+                    <option value="body">body</option>
+                    <option value="header">header</option>
+                    <option value="main">main</option>
+                    <option value="section">section</option>
+                    <option value="article">article</option>
+                    <option value="aside">aside</option>
+                    <option value="div">div</option>
+                    <option value="h1">h1</option>
+                    <option value="h2">h2</option>
+                    <option value="h3">h3</option>
+                    <option value="p">p</option>
+                    <option value="ul">ul</option>
+                    <option value="ol">ol</option>
+                    <option value="li">li</option>
+                    <option value="pre">pre</option>
+                    <option value="code">code</option>
+                    <option value="kbd">kbd</option>
+                    <option value="span">span</option>
+                    <option value="strong">strong</option>
+                    <option value="a">a</option>
+                    <option value="footer">footer</option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" for="attrsInput">Tag Attributes</label>
+                  <input id="attrsInput" class="text-input" type="text" placeholder='e.g. class="help-topic" id="intro"' />
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="contentInput">Tag Content (Inner Text / CSS)</label>
+                <textarea id="contentInput" class="textarea-input" placeholder="Enter text content for this HTML tag node..."></textarea>
+              </div>
+
+              <div class="pointers-box">
+                <div class="pointer-card">
+                  <div class="pointer-card-title">
+                    <span>LEFT POINTER (First Child)</span>
+                    <span class="ptr-badge ptr-left">L</span>
+                  </div>
+                  <div id="leftPtrInfo" class="pointer-card-val">null</div>
+                </div>
+
+                <div class="pointer-card">
+                  <div class="pointer-card-title">
+                    <span>RIGHT POINTER (Next Sibling)</span>
+                    <span class="ptr-badge ptr-right">R</span>
+                  </div>
+                  <div id="rightPtrInfo" class="pointer-card-val">null</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 2: Live Context-Help Preview -->
+          <div id="previewTab" class="tab-pane">
+            <iframe id="helpPreviewFrame" class="help-preview-frame" title="Context Help Preview" sandbox="allow-same-origin"></iframe>
+          </div>
+
+          <!-- Tab 3: Visual Binary Tree SVG -->
+          <div id="graphTab" class="tab-pane">
+            <div id="svgStage" class="svg-stage"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT PANEL: Code Output Box & Binary Inspector -->
+      <section class="panel">
+        <div class="split-vertical">
+          <!-- Code Output Box -->
+          <div class="code-box-wrap">
+            <div class="panel-header">
+              <span class="panel-title">Code Output Box (HTML)</span>
+              <button id="copyCodeBtn" class="btn btn-sm" type="button">Copy HTML</button>
+            </div>
+            <div id="codeOutputBox" class="code-output" aria-label="HTML Code Output Box"></div>
+          </div>
+
+          <!-- Binary Format Preview -->
+          <div class="binary-box-wrap">
+            <div class="panel-header">
+              <span class="panel-title">Binary Format Inspector</span>
+              <span id="binarySizeBadge" class="meta-pill">0 bytes</span>
+            </div>
+
+            <div class="binary-meta">
+              <span>Signature: <span class="meta-pill" style="color:var(--accent);font-weight:700;">"HELPSC"</span></span>
+              <span>Version (int32): <span class="meta-pill" style="color:var(--green);font-weight:700;">1</span></span>
+              <span>Encoding: <span class="meta-pill">Pre-order L/R Binary Tree</span></span>
+            </div>
+
+            <div id="hexView" class="hex-view"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom IDE Status Bar -->
+    <footer class="statusbar">
+      <div class="status-group">
+        <span id="statusMessage">Ready — Root &lt;html&gt; active</span>
+      </div>
+      <div class="status-group">
+        <span>Binary Header: HELPSC + 0x00000001 (32-bit LE)</span>
+        <span>Theme: Light IDE</span>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (() => {
+      // ============================================================
+      // 1. Binary Tree Node Model (Left-Child / Right-Sibling)
+      // ============================================================
+      let nextNodeUid = 1;
+      function makeNode(tag, attrs = "", content = "", left = null, right = null) {
+        return {
+          id: "n" + (nextNodeUid++),
+          tag,
+          attrs,
+          content,
+          left,
+          right
+        };
+      }
+
+      function buildIdeTemplate() {
+        nextNodeUid = 1;
+        return makeNode(
+          "html",
+          'lang="en"',
+          "",
+          makeNode(
+            "head",
+            "",
+            "",
+            makeNode("title", "", "IDE Context Help — Binary Tree Shortcuts"),
+            makeNode(
+              "body",
+              'style="font-family:system-ui,sans-serif;padding:20px;color:#0f172a;line-height:1.6;"',
+              "",
+              makeNode(
+                "header",
+                'style="border-bottom:1px solid #e2e8f0;padding-bottom:10px;margin-bottom:14px;"',
+                "",
+                makeNode("h1", 'style="margin:0;font-size:20px;color:#1d4ed8;"', "Context-Help: Binary Tree Navigation"),
+                makeNode(
+                  "main",
+                  "",
+                  "",
+                  makeNode(
+                    "section",
+                    'id="overview" style="margin-bottom:16px;"',
+                    "",
+                    makeNode("h2", 'style="font-size:15px;margin-bottom:6px;"', "1. Tree Representation"),
+                    makeNode(
+                      "p",
+                      "",
+                      "Every HTML tag is stored inside a binary tree node with Left (first nested child) and Right (next sibling) pointers.",
+                      null,
+                      makeNode(
+                        "section",
+                        'id="shortcuts"',
+                        "",
+                        makeNode("h2", 'style="font-size:15px;margin-bottom:6px;"', "2. Quick Actions"),
+                        makeNode(
+                          "ul",
+                          "",
+                          "",
+                          makeNode("li", "", "Click + Child (L) to nest a new HTML tag inside the selected node.", null,
+                            makeNode("li", "", "Click + Sibling (R) to append a sibling tag at the same depth.", null,
+                              makeNode("li", "", "Click Download Binary (.helpsc) to export HELPSC + int32(1) binary data.")
+                            )
+                          )
+                        )
+                      )
+                    )
+                  )
+                )
+              )
+            )
+          )
+        );
+      }
+
+      function buildApiTemplate() {
+        nextNodeUid = 1;
+        return makeNode(
+          "html",
+          'lang="en"',
+          "",
+          makeNode(
+            "head",
+            "",
+            "",
+            makeNode("title", "", "API Context Help — HELPSC Binary Specification"),
+            makeNode(
+              "body",
+              'style="font-family:system-ui,sans-serif;padding:20px;color:#0f172a;line-height:1.6;"',
+              "",
+              makeNode("h1", 'style="font-size:20px;color:#2563eb;"', "HELPSC Binary Format Reference"),
+              makeNode(
+                "p",
+                "",
+                "The binary export begins with a 6-byte magic signature followed by a 32-bit version integer.",
+                null,
+                makeNode(
+                  "pre",
+                  'style="background:#f8fafc;border:1px solid #e2e8f0;padding:12px;border-radius:6px;"',
+                  "",
+                  makeNode("code", "", 'Header[0..5] = "HELPSC" (ASCII)\nHeader[6..9] = 1 (32-bit int)\nPayload      = Pre-order binary tree nodes')
+                )
+              )
+            )
+          )
+        );
+      }
+
+      function buildMinimalTemplate() {
+        nextNodeUid = 1;
+        return makeNode(
+          "html",
+          "",
+          "",
+          makeNode(
+            "body",
+            'style="font-family:system-ui,sans-serif;padding:20px;"',
+            "",
+            makeNode("h1", "", "Context Help Topic"),
+            makeNode("p", "", "Edit this node or add child/sibling HTML tags.")
+          )
+        );
+      }
+
+      // Application State
+      let rootNode = buildIdeTemplate();
+      let selectedNodeId = rootNode.id;
+      const collapsedIds = new Set();
+
+      // ============================================================
+      // 2. Tree Lookup & Mutation Helpers
+      // ============================================================
+      function findNodeAndParent(current, targetId, parent = null, branch = null) {
+        if (!current) return null;
+        if (current.id === targetId) return { node: current, parent, branch };
+        return (
+          findNodeAndParent(current.left, targetId, current, "left") ||
+          findNodeAndParent(current.right, targetId, current, "right")
+        );
+      }
+
+      function countNodes(node) {
+        if (!node) return 0;
+        return 1 + countNodes(node.left) + countNodes(node.right);
+      }
+
+      function findNodeDepth(current, targetId, htmlDepth = 0) {
+        if (!current) return -1;
+        if (current.id === targetId) return htmlDepth;
+        const inChild = findNodeDepth(current.left, targetId, htmlDepth + 1);
+        if (inChild !== -1) return inChild;
+        return findNodeDepth(current.right, targetId, htmlDepth);
+      }
+
+      // ============================================================
+      // 3. HTML Code Generation from Binary Tree
+      // ============================================================
+      function escapeHtmlText(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;");
+      }
+
+      function generateHtmlLines(node, indent = 0, lines = []) {
+        if (!node) return lines;
+        const pad = "  ".repeat(indent);
+        const attrPart = node.attrs.trim() ? " " + node.attrs.trim() : "";
+        const openTag = `<${node.tag}${attrPart}>`;
+        const closeTag = `</${node.tag}>`;
+
+        if (!node.left) {
+          // Leaf in terms of nested HTML children
+          const text = escapeHtmlText(node.content || "");
+          if (text.includes("\n")) {
+            lines.push({ nodeId: node.id, indent, openTag, content: "", closeTag: "", raw: `${pad}${openTag}` });
+            text.split("\n").forEach(line => {
+              lines.push({ nodeId: node.id, indent: indent + 1, openTag: "", content: line, closeTag: "", raw: `${pad}  ${line}` });
+            });
+            lines.push({ nodeId: node.id, indent, openTag: "", content: "", closeTag, raw: `${pad}${closeTag}` });
+          } else {
+            lines.push({
+              nodeId: node.id,
+              indent,
+              openTag,
+              content: text,
+              closeTag,
+              raw: `${pad}${openTag}${text}${closeTag}`
+            });
+          }
+        } else {
+          lines.push({ nodeId: node.id, indent, openTag, content: "", closeTag: "", raw: `${pad}${openTag}` });
+          if (node.content && node.content.trim()) {
+            const text = escapeHtmlText(node.content.trim());
+            lines.push({ nodeId: node.id, indent: indent + 1, openTag: "", content: text, closeTag: "", raw: `${pad}  ${text}` });
+          }
+          // Left child is nested inside this HTML tag
+          generateHtmlLines(node.left, indent + 1, lines);
+          lines.push({ nodeId: node.id, indent, openTag: "", content: "", closeTag, raw: `${pad}${closeTag}` });
+        }
+
+        // Right child is a sibling at the same HTML nesting depth
+        if (node.right) {
+          generateHtmlLines(node.right, indent, lines);
+        }
+        return lines;
+      }
+
+      function getFullHtmlString() {
+        return generateHtmlLines(rootNode).map(l => l.raw).join("\n");
+      }
+
+      // ============================================================
+      // 4. Binary Serialization ("HELPSC" + 32-bit int 1 + Tree)
+      // ============================================================
+      class BinaryWriter {
+        constructor(initialSize = 512) {
+          this.buffer = new Uint8Array(initialSize);
+          this.view = new DataView(this.buffer.buffer);
+          this.offset = 0;
+          this.encoder = new TextEncoder();
+        }
+
+        ensure(extra) {
+          if (this.offset + extra <= this.buffer.length) return;
+          let nextSize = this.buffer.length * 2;
+          while (nextSize < this.offset + extra) nextSize *= 2;
+          const next = new Uint8Array(nextSize);
+          next.set(this.buffer);
+          this.buffer = next;
+          this.view = new DataView(this.buffer.buffer);
+        }
+
+        writeUint8(val) {
+          this.ensure(1);
+          this.view.setUint8(this.offset, val);
+          this.offset += 1;
+        }
+
+        writeUint16LE(val) {
+          this.ensure(2);
+          this.view.setUint16(this.offset, val, true);
+          this.offset += 2;
+        }
+
+        writeInt32LE(val) {
+          this.ensure(4);
+          this.view.setInt32(this.offset, val, true);
+          this.offset += 4;
+        }
+
+        writeAscii(str) {
+          this.ensure(str.length);
+          for (let i = 0; i < str.length; i++) {
+            this.buffer[this.offset++] = str.charCodeAt(i) & 0xff;
+          }
+        }
+
+        writeUtf8String(str) {
+          const bytes = this.encoder.encode(str || "");
+          this.writeInt32LE(bytes.length);
+          this.ensure(bytes.length);
+          this.buffer.set(bytes, this.offset);
+          this.offset += bytes.length;
+        }
+
+        toUint8Array() {
+          return this.buffer.slice(0, this.offset);
+        }
+      }
+
+      function serializeTreeToBinary(root) {
+        const writer = new BinaryWriter();
+        // Required Header: "HELPSC" followed by 32-bit integer with value 1
+        writer.writeAscii("HELPSC");
+        writer.writeInt32LE(1);
+
+        // Pre-order binary tree encoding
+        function writeNode(node) {
+          if (!node) {
+            writer.writeUint8(0x00); // null pointer marker
+            return;
+          }
+          writer.writeUint8(0x01); // active node marker
+          writer.writeUtf8String(node.tag);
+          writer.writeUtf8String(node.attrs);
+          writer.writeUtf8String(node.content);
+          writeNode(node.left);
+          writeNode(node.right);
+        }
+
+        writeNode(root);
+        return writer.toUint8Array();
+      }
+
+      function deserializeBinaryToTree(uint8) {
+        if (uint8.length < 10) {
+          throw new Error("File is too short to contain HELPSC header.");
+        }
+        const sig = String.fromCharCode(...uint8.slice(0, 6));
+        if (sig !== "HELPSC") {
+          throw new Error(`Invalid signature "${sig}". Expected "HELPSC".`);
+        }
+        const view = new DataView(uint8.buffer, uint8.byteOffset, uint8.byteLength);
+        const version = view.getInt32(6, true);
+        if (version !== 1) {
+          throw new Error(`Unsupported version ${version}. Expected 1.`);
+        }
+
+        let offset = 10;
+        const decoder = new TextDecoder();
+
+        function readUint8() {
+          if (offset + 1 > uint8.length) throw new Error("Unexpected EOF");
+          return view.getUint8(offset++);
+        }
+
+        function readInt32LE() {
+          if (offset + 4 > uint8.length) throw new Error("Unexpected EOF");
+          const val = view.getInt32(offset, true);
+          offset += 4;
+          return val;
+        }
+
+        function readUtf8String() {
+          const len = readInt32LE();
+          if (len < 0 || offset + len > uint8.length) throw new Error("Invalid string length");
+          const str = decoder.decode(uint8.slice(offset, offset + len));
+          offset += len;
+          return str;
+        }
+
+        nextNodeUid = 1;
+        function readNode() {
+          const marker = readUint8();
+          if (marker === 0x00) return null;
+          if (marker !== 0x01) throw new Error("Corrupted node marker");
+          const tag = readUtf8String();
+          const attrs = readUtf8String();
+          const content = readUtf8String();
+          const left = readNode();
+          const right = readNode();
+          return makeNode(tag, attrs, content, left, right);
+        }
+
+        const tree = readNode();
+        if (!tree || tree.tag !== "html") {
+          throw new Error("Root node must be an <html> tag.");
+        }
+        return tree;
+      }
+
+      // ============================================================
+      // 5. UI Rendering
+      // ============================================================
+      const treeContainer = document.getElementById("treeContainer");
+      const nodeCountBadge = document.getElementById("nodeCountBadge");
+      const selectedPathLabel = document.getElementById("selectedPathLabel");
+      const inspectorNodeTitle = document.getElementById("inspectorNodeTitle");
+      const inspectorNodeSubtitle = document.getElementById("inspectorNodeSubtitle");
+      const inspectorNodeId = document.getElementById("inspectorNodeId");
+      const tagSelect = document.getElementById("tagSelect");
+      const attrsInput = document.getElementById("attrsInput");
+      const contentInput = document.getElementById("contentInput");
+      const leftPtrInfo = document.getElementById("leftPtrInfo");
+      const rightPtrInfo = document.getElementById("rightPtrInfo");
+      const codeOutputBox = document.getElementById("codeOutputBox");
+      const helpPreviewFrame = document.getElementById("helpPreviewFrame");
+      const hexView = document.getElementById("hexView");
+      const binarySizeBadge = document.getElementById("binarySizeBadge");
+      const svgStage = document.getElementById("svgStage");
+      const statusMessage = document.getElementById("statusMessage");
+
+      const addLeftChildBtn = document.getElementById("addLeftChildBtn");
+      const addRightSiblingBtn = document.getElementById("addRightSiblingBtn");
+      const deleteNodeBtn = document.getElementById("deleteNodeBtn");
+
+      function renderTreePanel() {
+        treeContainer.innerHTML = "";
+
+        function buildTreeDom(node, relationType, containerEl) {
+          if (!node) return;
+
+          const row = document.createElement("div");
+          row.className = "tree-node-row" + (node.id === selectedNodeId ? " selected" : "");
+          row.onclick = () => {
+            selectedNodeId = node.id;
+            renderAll();
+          };
+
+          const hasBinarySubnodes = Boolean(node.left || node.right);
+          const toggle = document.createElement("span");
+          toggle.className = "tree-toggle";
+          if (node.left) {
+            toggle.textContent = collapsedIds.has(node.id) ? "▸" : "▾";
+            toggle.onclick = (e) => {
+              e.stopPropagation();
+              if (collapsedIds.has(node.id)) collapsedIds.delete(node.id);
+              else collapsedIds.add(node.id);
+              renderTreePanel();
+            };
+          } else {
+            toggle.textContent = "•";
+            toggle.style.opacity = "0.35";
+          }
+
+          const badge = document.createElement("span");
+          if (relationType === "root") {
+            badge.className = "ptr-badge ptr-root";
+            badge.textContent = "ROOT";
+          } else if (relationType === "left") {
+            badge.className = "ptr-badge ptr-left";
+            badge.textContent = "L";
+          } else {
+            badge.className = "ptr-badge ptr-right";
+            badge.textContent = "R";
+          }
+
+          const tagSpan = document.createElement("span");
+          tagSpan.className = "tag-chip";
+          tagSpan.textContent = `<${node.tag}>`;
+
+          const snippet = document.createElement("span");
+          snippet.className = "node-snippet";
+          snippet.textContent = node.content ? node.content.trim() : (node.attrs || "");
+
+          row.appendChild(toggle);
+          row.appendChild(badge);
+          row.appendChild(tagSpan);
+          row.appendChild(snippet);
+          containerEl.appendChild(row);
+
+          // Nested Left Child (inside tag)
+          if (node.left && !collapsedIds.has(node.id)) {
+            const childrenWrap = document.createElement("div");
+            childrenWrap.className = "tree-children";
+            buildTreeDom(node.left, "left", childrenWrap);
+            containerEl.appendChild(childrenWrap);
+          }
+
+          // Right Sibling (at same nesting level)
+          if (node.right) {
+            buildTreeDom(node.right, "right", containerEl);
+          }
+        }
+
+        buildTreeDom(rootNode, "root", treeContainer);
+        nodeCountBadge.textContent = `${countNodes(rootNode)} nodes`;
+      }
+
+      function renderInspector() {
+        const found = findNodeAndParent(rootNode, selectedNodeId);
+        if (!found) return;
+        const { node, parent, branch } = found;
+        const isRoot = node.id === rootNode.id;
+
+        selectedPathLabel.textContent = `<${node.tag}>`;
+        inspectorNodeTitle.textContent = `<${node.tag}>`;
+        inspectorNodeId.textContent = `id: ${node.id}`;
+
+        if (isRoot) {
+          inspectorNodeSubtitle.textContent = "Root node of the context-help binary tree (locked to <html>)";
+        } else {
+          inspectorNodeSubtitle.textContent =
+            branch === "left"
+              ? `Left child (nested inside <${parent.tag}>)`
+              : `Right sibling (follows <${parent.tag}>)`;
+        }
+
+        // Ensure current tag exists in select
+        if (![...tagSelect.options].some(o => o.value === node.tag)) {
+          const opt = document.createElement("option");
+          opt.value = node.tag;
+          opt.textContent = node.tag;
+          tagSelect.appendChild(opt);
+        }
+        tagSelect.value = node.tag;
+        tagSelect.disabled = isRoot;
+
+        attrsInput.value = node.attrs;
+        contentInput.value = node.content;
+
+        leftPtrInfo.textContent = node.left ? `<${node.left.tag}> (${node.left.id})` : "null";
+        rightPtrInfo.textContent = node.right ? `<${node.right.tag}> (${node.right.id})` : "null";
+
+        // Root <html> cannot have a sibling or be deleted
+        addRightSiblingBtn.disabled = isRoot;
+        deleteNodeBtn.disabled = isRoot;
+      }
+
+      function renderCodeOutput() {
+        const lines = generateHtmlLines(rootNode);
+        codeOutputBox.innerHTML = "";
+
+        lines.forEach((lineObj, idx) => {
+          const lineEl = document.createElement("div");
+          lineEl.className = "code-line" + (lineObj.nodeId === selectedNodeId ? " highlighted" : "");
+          lineEl.onclick = () => {
+            selectedNodeId = lineObj.nodeId;
+            renderAll();
+          };
+
+          const num = document.createElement("span");
+          num.className = "line-num";
+          num.textContent = idx + 1;
+
+          const codeSpan = document.createElement("span");
+          const pad = "  ".repeat(lineObj.indent);
+          let html = escapeHtmlText(pad);
+
+          if (lineObj.openTag) {
+            html += `<span class="tok-tag">${escapeHtmlText(lineObj.openTag)}</span>`;
+          }
+          if (lineObj.content) {
+            html += `<span class="tok-text">${lineObj.content}</span>`;
+          }
+          if (lineObj.closeTag) {
+            html += `<span class="tok-tag">${escapeHtmlText(lineObj.closeTag)}</span>`;
+          }
+
+          codeSpan.innerHTML = html;
+          lineEl.appendChild(num);
+          lineEl.appendChild(codeSpan);
+          codeOutputBox.appendChild(lineEl);
+        });
+      }
+
+      function renderPreview() {
+        helpPreviewFrame.srcdoc = getFullHtmlString();
+      }
+
+      function renderBinaryInspector() {
+        const bytes = serializeTreeToBinary(rootNode);
+        binarySizeBadge.textContent = `${bytes.length} bytes`;
+
+        const maxBytes = Math.min(bytes.length, 512);
+        const rows = [];
+
+        for (let i = 0; i < maxBytes; i += 16) {
+          const offsetHex = i.toString(16).padStart(4, "0");
+          let hexParts = [];
+          let asciiParts = [];
+
+          for (let j = 0; j < 16; j++) {
+            const idx = i + j;
+            if (idx < maxBytes) {
+              const b = bytes[idx];
+              const h = b.toString(16).padStart(2, "0").toUpperCase();
+              if (idx < 6) {
+                hexParts.push(`<span class="hex-sig">${h}</span>`);
+              } else if (idx < 10) {
+                hexParts.push(`<span class="hex-ver">${h}</span>`);
+              } else {
+                hexParts.push(h);
+              }
+              asciiParts.push(b >= 32 && b <= 126 ? escapeHtmlText(String.fromCharCode(b)) : ".");
+            } else {
+              hexParts.push("  ");
+              asciiParts.push(" ");
+            }
+          }
+
+          rows.push(`${offsetHex}: ${hexParts.join(" ")}  |${asciiParts.join("")}|`);
+        }
+
+        if (bytes.length > maxBytes) {
+          rows.push(`... (${bytes.length - maxBytes} additional payload bytes)`);
+        }
+
+        hexView.innerHTML = rows.join("\n");
+      }
+
+      function renderBinaryGraphSvg() {
+        // Compute binary tree layout (in-order x, depth y)
+        const positions = new Map();
+        let xCounter = 0;
+
+        function assignCoords(node, depth) {
+          if (!node) return;
+          assignCoords(node.left, depth + 1);
+          positions.set(node.id, { node, xIndex: xCounter++, depth });
+          assignCoords(node.right, depth + 1);
+        }
+
+        assignCoords(rootNode, 0);
+
+        const nodeW = 104;
+        const nodeH = 42;
+        const hGap = 62;
+        const vGap = 74;
+        const padX = 36;
+        const padY = 30;
+
+        let maxDepth = 0;
+        positions.forEach(p => {
+          if (p.depth > maxDepth) maxDepth = p.depth;
+        });
+
+        const width = Math.max(520, xCounter * hGap + padX * 2 + nodeW);
+        const height = Math.max(320, (maxDepth + 1) * vGap + padY * 2 + nodeH);
+
+        let edgesSvg = "";
+        let nodesSvg = "";
+
+        positions.forEach(p => {
+          const cx = padX + p.xIndex * hGap + nodeW / 2;
+          const cy = padY + p.depth * vGap + nodeH / 2;
+
+          if (p.node.left) {
+            const lp = positions.get(p.node.left.id);
+            const lx = padX + lp.xIndex * hGap + nodeW / 2;
+            const ly = padY + lp.depth * vGap + nodeH / 2;
+            edgesSvg += `<line x1="${cx}" y1="${cy}" x2="${lx}" y2="${ly}" stroke="#059669" stroke-width="2" />`;
+            edgesSvg += `<text x="${(cx + lx) / 2 - 10}" y="${(cy + ly) / 2}" font-size="10" font-weight="700" fill="#059669" font-family="monospace">L</text>`;
+          }
+
+          if (p.node.right) {
+            const rp = positions.get(p.node.right.id);
+            const rx = padX + rp.xIndex * hGap + nodeW / 2;
+            const ry = padY + rp.depth * vGap + nodeH / 2;
+            edgesSvg += `<line x1="${cx}" y1="${cy}" x2="${rx}" y2="${ry}" stroke="#d97706" stroke-width="2" stroke-dasharray="4 3" />`;
+            edgesSvg += `<text x="${(cx + rx) / 2 + 6}" y="${(cy + ry) / 2}" font-size="10" font-weight="700" fill="#d97706" font-family="monospace">R</text>`;
+          }
+        });
+
+        positions.forEach(p => {
+          const x = padX + p.xIndex * hGap;
+          const y = padY + p.depth * vGap;
+          const isSel = p.node.id === selectedNodeId;
+          const stroke = isSel ? "#2563eb" : "#cbd5e1";
+          const fill = isSel ? "#eff6ff" : "#ffffff";
+          const strokeW = isSel ? 2.2 : 1.2;
+
+          nodesSvg += `
+            <g class="svg-node" data-id="${p.node.id}" style="cursor:pointer;">
+              <rect x="${x}" y="${y}" width="${nodeW}" height="${nodeH}" rx="7" fill="${fill}" stroke="${stroke}" stroke-width="${strokeW}" />
+              <text x="${x + nodeW / 2}" y="${y + 18}" text-anchor="middle" font-family="monospace" font-size="12" font-weight="700" fill="#0f172a">&lt;${escapeHtmlText(p.node.tag)}&gt;</text>
+              <text x="${x + nodeW / 2}" y="${y + 33}" text-anchor="middle" font-family="sans-serif" font-size="10" fill="#64748b">${p.node.id}</text>
+            </g>
+          `;
+        });
+
+        svgStage.innerHTML = `
+          <svg width="${width}" height="${height}" xmlns="http://www.w3.org/2000/svg">
+            ${edgesSvg}
+            ${nodesSvg}
+          </svg>
+        `;
+
+        svgStage.querySelectorAll(".svg-node").forEach(el => {
+          el.addEventListener("click", () => {
+            selectedNodeId = el.getAttribute("data-id");
+            renderAll();
+          });
+        });
+      }
+
+      function renderAll() {
+        renderTreePanel();
+        renderInspector();
+        renderCodeOutput();
+        renderPreview();
+        renderBinaryInspector();
+        renderBinaryGraphSvg();
+      }
+
+      // ============================================================
+      // 6. Event Handlers
+      // ============================================================
+      tagSelect.addEventListener("change", () => {
+        const found = findNodeAndParent(rootNode, selectedNodeId);
+        if (!found || found.node.id === rootNode.id) return;
+        found.node.tag = tagSelect.value;
+        statusMessage.textContent = `Updated node tag to <${found.node.tag}>`;
+        renderAll();
+      });
+
+      attrsInput.addEventListener("input", () => {
+        const found = findNodeAndParent(rootNode, selectedNodeId);
+        if (!found) return;
+        found.node.attrs = attrsInput.value;
+        renderTreePanel();
+        renderCodeOutput();
+        renderPreview();
+        renderBinaryInspector();
+      });
+
+      contentInput.addEventListener("input", () => {
+        const found = findNodeAndParent(rootNode, selectedNodeId);
+        if (!found) return;
+        found.node.content = contentInput.value;
+        renderTreePanel();
+        renderCodeOutput();
+        renderPreview();
+        renderBinaryInspector();
+      });
+
+      addLeftChildBtn.addEventListener("click", () => {
+        const found = findNodeAndParent(rootNode, selectedNodeId);
+        if (!found) return;
+        const parent = found.node;
+        const defaultTag = parent.tag === "html" ? "div" : (parent.tag === "ul" || parent.tag === "ol" ? "li" : "p");
+        const newNode = makeNode(defaultTag, "", "New context-help item");
+
+        if (!parent.left) {
+          parent.left = newNode;
+        } else {
+          // Append to end of parent's child chain (right pointers)
+          let curr = parent.left;
+          while (curr.right) curr = curr.right;
+          curr.right = newNode;
+        }
+
+        collapsedIds.delete(parent.id);
+        selectedNodeId = newNode.id;
+        statusMessage.textContent = `Added nested child <${newNode.tag}> inside <${parent.tag}>`;
+        renderAll();
+      });
+
+      addRightSiblingBtn.addEventListener("click", () => {
+        const found = findNodeAndParent(rootNode, selectedNodeId);
+        if (!found || found.node.id === rootNode.id) return;
+        const current = found.node;
+        const defaultTag = current.tag === "li" ? "li" : "p";
+        const newNode = makeNode(defaultTag, "", "New sibling help section");
+
+        // Insert right after current node in sibling chain
+        newNode.right = current.right;
+        current.right = newNode;
+
+        selectedNodeId = newNode.id;
+        statusMessage.textContent = `Added sibling <${newNode.tag}> after <${current.tag}>`;
+        renderAll();
+      });
+
+      deleteNodeBtn.addEventListener("click", () => {
+        const found = findNodeAndParent(rootNode, selectedNodeId);
+        if (!found || found.node.id === rootNode.id) return;
+        const { node, parent, branch } = found;
+
+        // Relink sibling chain cleanly when deleting a node
+        if (branch === "left") {
+          parent.left = node.right;
+        } else if (branch === "right") {
+          parent.right = node.right;
+        }
+
+        selectedNodeId = parent.id;
+        statusMessage.textContent = `Deleted <${node.tag}> node`;
+        renderAll();
+      });
+
+      // Tabs
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+          document.querySelectorAll(".tab-pane").forEach(p => p.classList.remove("active"));
+          btn.classList.add("active");
+          document.getElementById(btn.dataset.tab).classList.add("active");
+        });
+      });
+
+      // Templates
+      document.getElementById("loadTemplateBtn").addEventListener("click", () => {
+        const val = document.getElementById("presetSelect").value;
+        if (val === "ide") rootNode = buildIdeTemplate();
+        else if (val === "api") rootNode = buildApiTemplate();
+        else rootNode = buildMinimalTemplate();
+
+        selectedNodeId = rootNode.id;
+        collapsedIds.clear();
+        statusMessage.textContent = `Loaded "${val}" context-help binary tree template`;
+        renderAll();
+      });
+
+      // Copy Code
+      document.getElementById("copyCodeBtn").addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(getFullHtmlString());
+          statusMessage.textContent = "Copied generated HTML to clipboard";
+        } catch {
+          statusMessage.textContent = "Clipboard permission unavailable";
+        }
+      });
+
+      // Download Binary ("HELPSC" + 32-bit int 1 + binary tree data)
+      document.getElementById("downloadBinaryBtn").addEventListener("click", () => {
+        const binaryBytes = serializeTreeToBinary(rootNode);
+        const blob = new Blob([binaryBytes], { type: "application/octet-stream" });
+        const url = URL.createObjectURL(blob);
+
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "context-help-tree.helpsc";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        statusMessage.textContent = `Downloaded context-help-tree.helpsc (${binaryBytes.length} bytes, header: HELPSC + int32(1))`;
+      });
+
+      // Import / Verify .helpsc Binary File
+      document.getElementById("importBinaryInput").addEventListener("change", async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        try {
+          const buffer = await file.arrayBuffer();
+          const importedTree = deserializeBinaryToTree(new Uint8Array(buffer));
+          rootNode = importedTree;
+          selectedNodeId = rootNode.id;
+          collapsedIds.clear();
+          statusMessage.textContent = `Loaded binary file "${file.name}" (verified HELPSC + int32(1))`;
+          renderAll();
+        } catch (err) {
+          alert("Failed to parse binary file: " + err.message);
+        } finally {
+          e.target.value = "";
+        }
+      });
+
+      // Initial Render
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
